@@ -58,8 +58,8 @@ With **Bulk update** or **Edit the list**, write the environment into the task a
 - Deploy to production {{env=production}}
 ```
 
-Then link both tasks to *Deploy* with **Webhook**. Tick one: GitHub answers `204`, and the run appears in the *Actions*
-tab with its inputs.
+Then link both tasks to *Deploy* with **Webhook**. Tick one: GitHub answers `200` with the link to the run, and the run
+appears in the *Actions* tab with its inputs. With API versions before `2026-03-10`, the answer is `204`, with no body.
 
 ## Notes
 
