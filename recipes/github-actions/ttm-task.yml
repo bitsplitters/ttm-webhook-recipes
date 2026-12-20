@@ -1,0 +1,33 @@
+# Started by Team Tasks Manager when a task linked to the "Deploy" webhook is ticked in Discord.
+# See README.md in this folder: https://github.com/bitsplitters/ttm-webhook-recipes/tree/production/recipes/github-actions
+name: TTM task
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "The environment, from the task's {{env=...}} variable"
+        required: true
+      task:
+        description: The task text
+        required: false
+      requested_by:
+        description: Who ticked the task in Discord
+        required: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      # The inputs come from people typing in Discord: read them as environment variables,
+      # never by writing ${{ inputs.* }} straight inside a script.
+      - name: Who asked for what
+        env:
+          TARGET: ${{ inputs.env }}
+          TASK: ${{ inputs.task }}
+          WHO: ${{ inputs.requested_by }}
+        run: |
+          echo "$WHO ticked: $TASK"
+          echo "Deploying to $TARGET"
+
+      # Your build or deploy steps go here, for example after actions/checkout.
