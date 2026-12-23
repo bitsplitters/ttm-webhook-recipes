@@ -20,6 +20,8 @@ the other side.
 
 ## Before you start
 
+New to TTM? [Try it without installing anything](https://tasks.bitsplitters.app/#two-ways).
+
 1. [Add TTM to your server](https://tasks.bitsplitters.app/invite/github/). It never asks for Administrator.
 2. Type `/create-list` in a channel, then a title and your tasks, one per line.
 3. Create the webhook with `/config webhook action:create webhook:<name>`. A form asks for four fields: HTTP method,
