@@ -1,0 +1,472 @@
+{
+  "name": "Post a weekly Discord recap of completed to-do tasks",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Post a weekly Discord recap of completed to-do tasks\n\nFor teams that keep a shared to-do list in a Discord channel and want to see, once a week, what got done and by whom.\n\n### How it works\n\n1. The Discord bot Team Tasks Manager calls the webhook when someone ticks or reopens a task.\n2. A ticked task is saved in an n8n data table. A reopened task is removed, so the recap counts only what is really done.\n3. Every Monday at 9:00 the workflow reads the last 7 days, groups the tasks by person and posts the recap in Discord.\n\n### Setup\n\n1. Run the *Set up once* branch to create the data table.\n2. In *Receive the ticked task*, create a Header Auth credential: name `X-TTM-Secret`, value a long random string.\n3. In *Post the recap in Discord*, add the webhook URL of your Discord channel (channel settings, Integrations).\n4. Publish the workflow and copy the production URL of the webhook.\n5. In Discord, run `/config webhook action:create`, method POST, with that URL, the headers `Content-Type: application/json` and `X-TTM-Secret: <your string>`, and the body below.\n6. Link the webhook to your tasks with the Webhook button under the list.\n\nThe body for step 5:\n\n`{\"task\": \"{{task}}\", \"state\": \"{{state}}\", \"user\": \"{{user}}\", \"list\": \"{{list}}\", \"channel_id\": \"{{channel_id}}\", \"when\": \"{{when}}\"}`\n\n### Customization\n\nChange the day in the schedule, or replace the Discord node with Slack or email.",
+        "width": 520,
+        "height": 760
+      },
+      "id": "note-0",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set up once\n\nRun this branch by hand, one time. It creates the data table, or keeps the one you have.",
+        "width": 520,
+        "height": 300,
+        "color": 7
+      },
+      "id": "note-1",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Log each task\n\nTicked: the task is saved, or updated if it is already there. Reopened: it is removed. The owner's mention at the start of the text is cut.",
+        "width": 860,
+        "height": 460,
+        "color": 7
+      },
+      "id": "note-2",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Post the weekly recap\n\nThe schedule follows the time zone in the workflow settings. In a week without completed tasks the message says so.",
+        "width": 1080,
+        "height": 320,
+        "color": 7
+      },
+      "id": "note-3",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        720
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "setup-trigger",
+      "name": "Run once to set up",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        20,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Completed Discord tasks",
+        "columns": {
+          "column": [
+            {
+              "name": "task",
+              "type": "string"
+            },
+            {
+              "name": "person",
+              "type": "string"
+            },
+            {
+              "name": "list_name",
+              "type": "string"
+            },
+            {
+              "name": "channel_id",
+              "type": "string"
+            },
+            {
+              "name": "completed_at",
+              "type": "date"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "setup-table",
+      "name": "Create the data table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        260,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "discord-tasks",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "log-webhook",
+      "name": "Receive the ticked task",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        20,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "completed",
+              "leftValue": "={{ $json.body.state }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "log-if",
+      "name": "Was it completed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Completed Discord tasks"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "channel_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.body.channel_id }}"
+            },
+            {
+              "keyName": "list_name",
+              "condition": "eq",
+              "keyValue": "={{ $json.body.list }}"
+            },
+            {
+              "keyName": "task",
+              "condition": "eq",
+              "keyValue": "={{ $json.body.task.replace(/^(<@[!&]?\\d+>[,\\s]*)+:\\s*/, '') }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "task": "={{ $json.body.task.replace(/^(<@[!&]?\\d+>[,\\s]*)+:\\s*/, '') }}",
+            "person": "={{ $json.body.user }}",
+            "list_name": "={{ $json.body.list }}",
+            "channel_id": "={{ $json.body.channel_id }}",
+            "completed_at": "={{ $json.body.when }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "task",
+              "displayName": "task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "person",
+              "displayName": "person",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "list_name",
+              "displayName": "list_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel_id",
+              "displayName": "channel_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "completed_at",
+              "displayName": "completed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "log-save",
+      "name": "Save the completed task",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        540,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Completed Discord tasks"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "channel_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.body.channel_id }}"
+            },
+            {
+              "keyName": "list_name",
+              "condition": "eq",
+              "keyValue": "={{ $json.body.list }}"
+            },
+            {
+              "keyName": "task",
+              "condition": "eq",
+              "keyValue": "={{ $json.body.task.replace(/^(<@[!&]?\\d+>[,\\s]*)+:\\s*/, '') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "log-remove",
+      "name": "Remove the reopened task",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        540,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "recap-schedule",
+      "name": "Every Monday at 9:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        20,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Completed Discord tasks"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "completed_at",
+              "condition": "gte",
+              "keyValue": "={{ $now.minus({ days: 7 }).toUTC().toISO() }}"
+            }
+          ]
+        },
+        "returnAll": true,
+        "orderBy": true,
+        "orderByColumn": "completed_at",
+        "orderByDirection": "ASC"
+      },
+      "id": "recap-get",
+      "name": "Get the last 7 days",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        260,
+        880
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// One line per person, with the tasks they ticked. Discord accepts 2,000 characters per message.\nconst LIMIT = 1900;\n// A task text can hold a mention: the zero-width space keeps the recap from pinging anyone.\nconst clean = (text) => {\n  const line = String(text ?? '').replace(/\\s+/g, ' ').trim();\n  return (line.length > 200 ? `${line.slice(0, 199)}…` : line).replace(/@/g, '@\\u200b');\n};\n\nconst rows = $input.all().map((item) => item.json).filter((row) => row.task);\nif (rows.length === 0) {\n  return [{ json: { message: 'No tasks completed in the last 7 days.' } }];\n}\n\nconst people = new Map();\nfor (const row of rows) {\n  const name = clean(row.person) || 'Someone';\n  if (!people.has(name)) people.set(name, []);\n  people.get(name).push(`- ${clean(row.task)} (${clean(row.list_name)})`);\n}\n\nconst total = rows.length === 1 ? '1 task' : `${rows.length} tasks`;\nlet message = `**Weekly recap: ${total} completed**`;\nlet left = rows.length;\nconst sorted = [...people].sort((a, b) => b[1].length - a[1].length);\nouter: for (const [name, tasks] of sorted) {\n  const title = `\\n\\n**${name}** (${tasks.length})`;\n  if (message.length + title.length + tasks[0].length + 1 > LIMIT) break;\n  message += title;\n  for (const task of tasks) {\n    if (message.length + task.length + 1 > LIMIT) break outer;\n    message += `\\n${task}`;\n    left -= 1;\n  }\n}\nif (left > 0) message += `\\n\\n…and ${left} more.`;\nreturn [{ json: { message } }];"
+      },
+      "id": "recap-write",
+      "name": "Write the recap",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "recap-post",
+      "name": "Post the recap in Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        740,
+        880
+      ]
+    }
+  ],
+  "connections": {
+    "Run once to set up": {
+      "main": [
+        [
+          {
+            "node": "Create the data table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receive the ticked task": {
+      "main": [
+        [
+          {
+            "node": "Was it completed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was it completed?": {
+      "main": [
+        [
+          {
+            "node": "Save the completed task",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Remove the reopened task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Monday at 9:00": {
+      "main": [
+        [
+          {
+            "node": "Get the last 7 days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the last 7 days": {
+      "main": [
+        [
+          {
+            "node": "Write the recap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the recap": {
+      "main": [
+        [
+          {
+            "node": "Post the recap in Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

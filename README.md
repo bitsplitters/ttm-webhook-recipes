@@ -14,7 +14,7 @@ the other side.
 | [Discord channel](recipes/discord-channel/) | …a message lands in another channel, or another server. |
 | [Slack](recipes/slack/) | …a Slack channel hears about it. |
 | [Make + Google Sheets](recipes/make-google-sheets/) | …a row is added to a sheet. |
-| [n8n](recipes/n8n/) | …an n8n workflow runs: Notion, Trello, email, anything. |
+| [n8n](recipes/n8n/) | …an n8n workflow runs: Notion, Trello, email, anything. With a weekly recap ready to import. |
 | [Google Sheets with Apps Script](recipes/google-sheets-apps-script/) | …a script adds the row, with no service in between. |
 | [Phone push with ntfy](recipes/ntfy-push/) | …your phone buzzes. |
 
